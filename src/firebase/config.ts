@@ -1,9 +1,8 @@
-
 export const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "mock-api-key",
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+  "projectId": "studio-743914105-a85c0",
+  "appId": "1:75475211230:web:c093949d148fe3face034f",
+  "apiKey": "AIzaSyBNUQwlYGJ9xXylQB3S8VK3_5EHe2XqzBQ",
+  "authDomain": "studio-743914105-a85c0.firebaseapp.com",
+  "measurementId": "",
+  "messagingSenderId": "75475211230"
 };

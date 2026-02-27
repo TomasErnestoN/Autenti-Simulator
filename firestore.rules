@@ -1,0 +1,82 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * Core Philosophy: This ruleset enforces a strict user-ownership model.
+     * 
+     * Data Structure: All user-specific data is stored in the top-level `/userProfiles` 
+     * collection, where the document ID corresponds directly to the user's unique 
+     * authentication ID (UID).
+     * 
+     * Key Security Decisions: 
+     * - Access is restricted to the owner of the profile. 
+     * - There is no public directory or listing of users; a user can only 'list' 
+     *   their own profile document.
+     * - Relational Integrity: The rules enforce that the internal 'id' field of a 
+     *   profile document matches the document ID and the user's UID to prevent 
+     *   identity spoofing.
+     * 
+     * Denormalization for Authorization: The 'id' field is denormalized within the 
+     * document to allow for consistent validation of ownership and to support 
+     * future-proofing against complex query requirements.
+     */
+
+    // --- Global Helper Functions ---
+
+    /**
+     * @description Checks if the request is made by an authenticated user.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * @description Checks if the provided userId matches the authenticated user's UID.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * @description Combines ownership check with a check for document existence 
+     * for state-changing operations (update/delete).
+     */
+    function isExistingOwner(userId) {
+      return resource != null && isOwner(userId);
+    }
+
+    // --- Collection Rules ---
+
+    /**
+     * @description Rules for individual user profiles. Access is strictly owner-only.
+     * @path /userProfiles/{userId}
+     * @allow (create) User 'user_123' creates document '/userProfiles/user_123' where data.id == 'user_123'.
+     * @deny (get) User 'user_abc' attempts to read '/userProfiles/user_123'.
+     * @principle Restricts access to a user's own data tree and validates path-to-data consistency.
+     */
+    match /userProfiles/{userId} {
+      
+      // Read Permissions
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+
+      // Write Permissions
+      
+      /**
+       * On create, we ensure the user is the owner of the path and that the 
+       * internal 'id' field matches their UID for relational integrity.
+       */
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+
+      /**
+       * On update, we verify existence, ownership, and ensure the 'id' field 
+       * remains immutable to prevent profile hijacking.
+       */
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+
+      allow delete: if isExistingOwner(userId);
+    }
+
+  }
+}

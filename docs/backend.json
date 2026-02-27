@@ -1,19 +1,74 @@
-
 {
   "entities": {
     "UserProfile": {
-      "title": "User Profile",
-      "description": "Dados básicos do perfil do usuário",
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserProfile",
       "type": "object",
+      "description": "Stores non-sensitive, application-specific profile information for users authenticated via an external system (e.g., Email/Password, Google Sign-In). This entity links the user's external authentication ID to their internal application data.",
       "properties": {
-        "displayName": { "type": "string" },
-        "email": { "type": "string", "format": "email" },
-        "photoURL": { "type": "string" }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the UserProfile entity. This typically corresponds to the user's unique ID provided by the external authentication provider."
+        },
+        "email": {
+          "type": "string",
+          "description": "The user's email address, often provided by the authentication system. This is used for application features and communication, not for direct authentication validation by this data model.",
+          "format": "email"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "The user's preferred name to be displayed within the application UI."
+        },
+        "profilePictureUrl": {
+          "type": "string",
+          "description": "A URL pointing to the user's profile picture or avatar, if available.",
+          "format": "uri"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when this user profile was first created in the application's data store.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp indicating when this user profile was last updated in the application's data store.",
+          "format": "date-time"
+        }
       },
-      "required": ["email"]
+      "required": [
+        "id",
+        "email",
+        "displayName",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "auth": {
-    "providers": ["password", "google"]
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/userProfiles/{userId}",
+        "definition": {
+          "entityName": "UserProfile",
+          "schema": {
+            "$ref": "#/backend/entities/UserProfile"
+          },
+          "description": "Stores individual user profile information. The document ID (`userId`) must match the `request.auth.uid` of the authenticated user. Includes denormalized 'id' field for direct authorization matching.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user, corresponding to `request.auth.uid`."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The application's core functionality revolves around user authentication and managing user profiles. Therefore, the primary data structure is designed to store individual user profiles securely.\n\n**Authorization Independence:** The `UserProfile` entity will be stored in a top-level collection `/userProfiles/{userId}`. Each document in this collection will represent a single user's profile, with its document ID (`userId`) being the authenticated user's unique ID (`request.auth.uid`). The `id` field within the `UserProfile` document will explicitly store this `userId`, providing a denormalized ownership identifier directly within the document. This eliminates the need for any `get()` calls in security rules to determine ownership, ensuring atomic operations and simplifying rule logic. Authorization for a specific profile document will simply check `request.auth.uid == userId` (where `userId` is the document ID and also the `id` field within the document).\n\n**QAPs (Rules are not Filters):** This structure supports Query-Aware Permissions (QAPs) effectively for user profiles. Since each user's profile is stored under their specific `userId` path (`/userProfiles/{userId}`), a user can only access (read/write) their own profile. Client applications wishing to retrieve a user's profile would directly query `/userProfiles/{request.auth.uid}`. A `list` operation on the `/userProfiles` collection would inherently return only the documents the requesting user is authorized to see based on the `request.auth.uid == userId` rule. If a client attempts a broad `list` without filtering by `userId`, the security rules would ensure they only see their own document, or no documents if `list` is restricted to only explicit `get` operations for a specific `userId` match. This design ensures that security rules do not act as filters on large datasets, but rather enforce access based on the inherent ownership of the path."
   }
 }
