@@ -1,0 +1,146 @@
+"use client";
+
+import { useState } from "react";
+import { 
+  signInWithEmailAndPassword, 
+  createUserWithEmailAndPassword, 
+  signInWithPopup,
+  AuthError
+} from "firebase/auth";
+import { auth, googleProvider } from "@/lib/firebase";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { AlertCircle, Loader2 } from "lucide-react";
+import { GoogleButton } from "./google-button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
+export function AuthForm() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleAuthError = (err: AuthError) => {
+    switch (err.code) {
+      case "auth/invalid-credential":
+        return "E-mail ou senha incorretos. Por favor, verifique seus dados.";
+      case "auth/email-already-in-use":
+        return "Este e-mail já está em uso. Tente fazer login.";
+      case "auth/weak-password":
+        return "A senha deve ter pelo menos 6 caracteres.";
+      case "auth/popup-closed-by-user":
+        return "A janela de login do Google foi fechada.";
+      default:
+        return "Ocorreu um erro inesperado. Tente novamente mais tarde.";
+    }
+  };
+
+  const handleEmailAuth = async (mode: "login" | "signup") => {
+    setLoading(true);
+    setError(null);
+    try {
+      if (mode === "login") {
+        await signInWithEmailAndPassword(auth, email, password);
+      } else {
+        await createUserWithEmailAndPassword(auth, email, password);
+      }
+    } catch (err) {
+      setError(handleAuthError(err as AuthError));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      await signInWithPopup(auth, googleProvider);
+    } catch (err) {
+      setError(handleAuthError(err as AuthError));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="w-full max-w-md mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <Tabs defaultValue="login" className="w-full">
+        <TabsList className="grid w-full grid-cols-2 mb-6 p-1 bg-neutral-200/50">
+          <TabsTrigger value="login" className="data-[state=active]:bg-white data-[state=active]:text-primary transition-all">Login</TabsTrigger>
+          <TabsTrigger value="signup" className="data-[state=active]:bg-white data-[state=active]:text-primary transition-all">Cadastro</TabsTrigger>
+        </TabsList>
+
+        {["login", "signup"].map((mode) => (
+          <TabsContent key={mode} value={mode}>
+            <Card className="border-none shadow-xl bg-white/80 backdrop-blur-sm overflow-hidden">
+              <CardHeader className="space-y-1 pb-6 text-center">
+                <CardTitle className="text-2xl font-headline font-bold text-primary">
+                  {mode === "login" ? "Bem-vindo de volta" : "Criar sua conta"}
+                </CardTitle>
+                <CardDescription className="text-muted-foreground">
+                  {mode === "login" 
+                    ? "Insira suas credenciais para acessar sua conta" 
+                    : "Preencha os campos abaixo para começar sua jornada"}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {error && (
+                  <Alert variant="destructive" className="bg-destructive/5 border-destructive/20 animate-in zoom-in-95">
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertTitle>Erro</AlertTitle>
+                    <AlertDescription>{error}</AlertDescription>
+                  </Alert>
+                )}
+                <div className="space-y-2">
+                  <Label htmlFor={`${mode}-email`}>E-mail</Label>
+                  <Input 
+                    id={`${mode}-email`} 
+                    type="email" 
+                    placeholder="exemplo@email.com" 
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="h-11 focus:ring-primary focus:border-primary"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor={`${mode}-password`}>Senha</Label>
+                  <Input 
+                    id={`${mode}-password`} 
+                    type="password" 
+                    placeholder="••••••••"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="h-11 focus:ring-primary focus:border-primary"
+                  />
+                </div>
+                <Button 
+                  className="w-full h-11 text-base font-medium shadow-lg hover:shadow-primary/20 transition-all"
+                  disabled={loading}
+                  onClick={() => handleEmailAuth(mode as "login" | "signup")}
+                >
+                  {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  {mode === "login" ? "Entrar" : "Criar Conta"}
+                </Button>
+              </CardContent>
+              <div className="relative my-4 px-6">
+                <div className="absolute inset-0 flex items-center">
+                  <span className="w-full border-t border-neutral-200" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                  <span className="bg-white px-2 text-muted-foreground">Ou continue com</span>
+                </div>
+              </div>
+              <CardFooter className="pb-8">
+                <GoogleButton isLoading={loading} onClick={handleGoogleSignIn} />
+              </CardFooter>
+            </Card>
+          </TabsContent>
+        ))}
+      </Tabs>
+    </div>
+  );
+}
