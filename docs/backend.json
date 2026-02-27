@@ -1,0 +1,19 @@
+
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Dados básicos do perfil do usuário",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "photoURL": { "type": "string" }
+      },
+      "required": ["email"]
+    }
+  },
+  "auth": {
+    "providers": ["password", "google"]
+  }
+}

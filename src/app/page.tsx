@@ -1,24 +1,45 @@
+
+"use client";
+
 import { AuthForm } from "@/components/auth/auth-form";
+import { useAuth, useUser } from "@/firebase";
+import { DashboardWelcome } from "@/components/dashboard/welcome";
+import { Loader2 } from "lucide-react";
 
 export default function Home() {
+  const auth = useAuth();
+  const { user, loading } = useUser(auth);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
   return (
     <main className="min-h-screen flex flex-col items-center justify-start bg-background p-4 sm:p-8">
-      {/* Highlight Header */}
+      {/* Header */}
       <header className="w-full max-w-4xl py-12 text-center mb-8">
         <h1 className="text-4xl md:text-5xl font-headline font-black tracking-tighter text-primary uppercase">
-          Autenticação simulator
+          {user ? "Área Restrita" : "Autenticação Simulator"}
         </h1>
         <div className="mt-4 h-1 w-24 bg-accent mx-auto rounded-full" />
       </header>
 
-      {/* Auth Content */}
+      {/* Content */}
       <section className="w-full flex-grow flex items-center justify-center -mt-12 md:-mt-24">
-        <AuthForm />
+        {user ? (
+          <DashboardWelcome userEmail={user.email} />
+        ) : (
+          <AuthForm />
+        )}
       </section>
 
-      {/* Footer / Branding */}
+      {/* Footer */}
       <footer className="mt-auto py-8 text-center text-sm text-muted-foreground">
-        <p>© {new Date().getFullYear()} AuthFlow. Design moderno e seguro.</p>
+        <p>© {new Date().getFullYear()} AuthFlow. Segurança e Simplicidade.</p>
       </footer>
     </main>
   );
