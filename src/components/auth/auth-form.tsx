@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { 
   signInWithEmailAndPassword, 
   createUserWithEmailAndPassword, 
@@ -19,15 +19,24 @@ import { AlertCircle, Loader2, Eye, EyeOff } from "lucide-react";
 import { GoogleButton } from "./google-button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
+const LAST_EMAIL_KEY = "authflow_last_email";
+const DEFAULT_EMAIL = "admin@gmail.com";
+
 export function AuthForm() {
   const auth = useAuth();
   const googleProvider = new GoogleAuthProvider();
 
-  const [email, setEmail] = useState("admin@gmail.com");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("123456");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
+
+  // Carrega o último e-mail salvo após a hidratação do cliente
+  useEffect(() => {
+    const savedEmail = localStorage.getItem(LAST_EMAIL_KEY);
+    setEmail(savedEmail || DEFAULT_EMAIL);
+  }, []);
 
   const handleAuthError = (err: AuthError) => {
     switch (err.code) {
@@ -53,6 +62,8 @@ export function AuthForm() {
       } else {
         await createUserWithEmailAndPassword(auth, email, password);
       }
+      // Salva o e-mail se o login for bem-sucedido
+      localStorage.setItem(LAST_EMAIL_KEY, email);
     } catch (err) {
       setError(handleAuthError(err as AuthError));
     } finally {
@@ -64,7 +75,11 @@ export function AuthForm() {
     setLoading(true);
     setError(null);
     try {
-      await signInWithPopup(auth, googleProvider);
+      const result = await signInWithPopup(auth, googleProvider);
+      // Salva o e-mail do Google se o login for bem-sucedido
+      if (result.user.email) {
+        localStorage.setItem(LAST_EMAIL_KEY, result.user.email);
+      }
     } catch (err) {
       setError(handleAuthError(err as AuthError));
     } finally {
