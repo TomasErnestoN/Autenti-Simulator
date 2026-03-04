@@ -20,22 +20,27 @@ import { GoogleButton } from "./google-button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const LAST_EMAIL_KEY = "authflow_last_email";
+const LAST_PASSWORD_KEY = "authflow_last_password";
 const DEFAULT_EMAIL = "admin@gmail.com";
+const DEFAULT_PASSWORD = "123456";
 
 export function AuthForm() {
   const auth = useAuth();
   const googleProvider = new GoogleAuthProvider();
 
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("123456");
+  const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
 
-  // Carrega o último e-mail salvo após a hidratação do cliente
+  // Carrega as últimas credenciais salvas após a hidratação do cliente
   useEffect(() => {
     const savedEmail = localStorage.getItem(LAST_EMAIL_KEY);
+    const savedPassword = localStorage.getItem(LAST_PASSWORD_KEY);
+    
     setEmail(savedEmail || DEFAULT_EMAIL);
+    setPassword(savedPassword || DEFAULT_PASSWORD);
   }, []);
 
   const handleAuthError = (err: AuthError) => {
@@ -62,8 +67,9 @@ export function AuthForm() {
       } else {
         await createUserWithEmailAndPassword(auth, email, password);
       }
-      // Salva o e-mail se o login for bem-sucedido
+      // Salva as credenciais se o login/cadastro for bem-sucedido
       localStorage.setItem(LAST_EMAIL_KEY, email);
+      localStorage.setItem(LAST_PASSWORD_KEY, password);
     } catch (err) {
       setError(handleAuthError(err as AuthError));
     } finally {
@@ -79,6 +85,7 @@ export function AuthForm() {
       // Salva o e-mail do Google se o login for bem-sucedido
       if (result.user.email) {
         localStorage.setItem(LAST_EMAIL_KEY, result.user.email);
+        // Note: Google Auth não retorna a senha para salvar no localStorage
       }
     } catch (err) {
       setError(handleAuthError(err as AuthError));
