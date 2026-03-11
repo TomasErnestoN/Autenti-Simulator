@@ -3,14 +3,16 @@
 
 import { AuthForm } from "@/components/auth/auth-form";
 import { useAuth, useUser } from "@/firebase";
-import { Loader2, LogOut, Mail, RefreshCw, Play, Youtube } from "lucide-react";
+import { Loader2, LogOut, Mail, RefreshCw, Play, Youtube, Settings2 } from "lucide-react";
 import { signOut, sendEmailVerification } from "firebase/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
 
 export default function Home() {
   const auth = useAuth();
@@ -18,6 +20,7 @@ export default function Home() {
   const { toast } = useToast();
   const [refreshing, setRefreshing] = useState(false);
   const [youtubeUrl, setYoutubeUrl] = useState("");
+  const [videoFilter, setVideoFilter] = useState("none");
 
   const handleRefresh = async () => {
     if (!user) return;
@@ -54,6 +57,17 @@ export default function Home() {
   };
 
   const videoId = getYoutubeId(youtubeUrl);
+
+  const getFilterClass = (filter: string) => {
+    switch (filter) {
+      case "invert": return "invert";
+      case "grayscale": return "grayscale";
+      case "sepia": return "sepia";
+      case "blur": return "blur-sm";
+      case "hue-rotate": return "hue-rotate-90";
+      default: return "";
+    }
+  };
 
   if (loading) {
     return (
@@ -132,34 +146,62 @@ export default function Home() {
 
           <Card className="border-none shadow-lg overflow-hidden bg-white">
             <CardHeader className="border-b bg-slate-50/50">
-              <CardTitle className="flex items-center gap-2 text-slate-800">
+              <CardTitle className="flex items-center gap-2 text-slate-800 text-xl">
                 <Youtube className="w-6 h-6 text-red-600" />
-                Player de Vídeo
+                Player de Vídeo Profissional
               </CardTitle>
             </CardHeader>
             <CardContent className="p-6 space-y-6">
-              <div className="space-y-2">
-                <Label htmlFor="youtube-url">Cole o link do YouTube aqui</Label>
-                <div className="flex gap-2">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="youtube-url">Link do YouTube</Label>
                   <Input 
                     id="youtube-url"
                     placeholder="https://www.youtube.com/watch?v=..."
                     value={youtubeUrl}
                     onChange={(e) => setYoutubeUrl(e.target.value)}
-                    className="flex-1"
+                    className="h-10"
                   />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="video-filter">Efeito Visual</Label>
+                  <Select value={videoFilter} onValueChange={setVideoFilter}>
+                    <SelectTrigger id="video-filter" className="h-10">
+                      <Settings2 className="w-4 h-4 mr-2 opacity-50" />
+                      <SelectValue placeholder="Escolha um efeito" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">Normal (Sem efeito)</SelectItem>
+                      <SelectItem value="invert">Inverter Cores</SelectItem>
+                      <SelectItem value="grayscale">Monocromático (P&B)</SelectItem>
+                      <SelectItem value="sepia">Sépia (Retrô)</SelectItem>
+                      <SelectItem value="blur">Desfoque Suave</SelectItem>
+                      <SelectItem value="hue-rotate">Rotação de Matiz</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
 
               {videoId ? (
-                <div className="relative w-full aspect-video rounded-xl overflow-hidden shadow-2xl bg-black animate-in fade-in zoom-in-95 duration-500">
-                  <iframe
-                    src={`https://www.youtube.com/embed/${videoId}`}
-                    title="YouTube video player"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
-                    className="absolute inset-0 w-full h-full border-none"
-                  />
+                <div className="space-y-4">
+                  <div className={cn(
+                    "relative w-full aspect-video rounded-xl overflow-hidden shadow-2xl bg-black transition-all duration-500 ease-in-out",
+                    getFilterClass(videoFilter)
+                  )}>
+                    <iframe
+                      src={`https://www.youtube.com/embed/${videoId}`}
+                      title="YouTube video player"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                      className="absolute inset-0 w-full h-full border-none"
+                    />
+                  </div>
+                  <div className="flex justify-center">
+                    <p className="text-xs text-muted-foreground flex items-center gap-1">
+                      <Settings2 className="w-3 h-3" />
+                      Efeito aplicado: <strong>{videoFilter === 'none' ? 'Nenhum' : videoFilter}</strong>
+                    </p>
+                  </div>
                 </div>
               ) : (
                 <div className="aspect-video bg-slate-100 rounded-xl flex flex-col items-center justify-center border-2 border-dashed border-slate-200 text-slate-400">
