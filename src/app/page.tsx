@@ -3,15 +3,14 @@
 
 import { AuthForm } from "@/components/auth/auth-form";
 import { useAuth, useUser } from "@/firebase";
-import { Loader2, LogOut, Mail, RefreshCw, Play, Youtube, Settings2, Download, CheckCircle2 } from "lucide-react";
+import { Loader2, LogOut, Mail, RefreshCw, Play, Youtube, Settings2 } from "lucide-react";
 import { signOut, sendEmailVerification } from "firebase/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Progress } from "@/components/ui/progress";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
@@ -22,8 +21,6 @@ export default function Home() {
   const [refreshing, setRefreshing] = useState(false);
   const [youtubeUrl, setYoutubeUrl] = useState("");
   const [videoFilter, setVideoFilter] = useState("none");
-  const [downloadProgress, setDownloadProgress] = useState(0);
-  const [isDownloading, setIsDownloading] = useState(false);
 
   const handleRefresh = async () => {
     if (!user) return;
@@ -60,30 +57,6 @@ export default function Home() {
   };
 
   const videoId = getYoutubeId(youtubeUrl);
-
-  const handleDownload = () => {
-    if (!videoId) return;
-    
-    setIsDownloading(true);
-    setDownloadProgress(0);
-
-    const interval = setInterval(() => {
-      setDownloadProgress((prev) => {
-        if (prev >= 100) {
-          clearInterval(interval);
-          setTimeout(() => {
-            setIsDownloading(false);
-            toast({
-              title: "Download Concluído",
-              description: "O vídeo foi 'processado' e estaria pronto para baixar neste simulador.",
-            });
-          }, 500);
-          return 100;
-        }
-        return prev + Math.random() * 15;
-      });
-    }, 400);
-  };
 
   const getFilterClass = (filter: string) => {
     switch (filter) {
@@ -189,48 +162,22 @@ export default function Home() {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="video-filter">Efeito Visual</Label>
-                  <div className="flex gap-2">
-                    <Select value={videoFilter} onValueChange={setVideoFilter}>
-                      <SelectTrigger id="video-filter" className="h-10 flex-grow">
-                        <Settings2 className="w-4 h-4 mr-2 opacity-50" />
-                        <SelectValue placeholder="Escolha um efeito" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="none">Normal (Sem efeito)</SelectItem>
-                        <SelectItem value="invert">Inverter Cores</SelectItem>
-                        <SelectItem value="grayscale">Monocromático (P&B)</SelectItem>
-                        <SelectItem value="sepia">Sépia (Retrô)</SelectItem>
-                        <SelectItem value="blur">Desfoque Suave</SelectItem>
-                        <SelectItem value="hue-rotate">Rotação de Matiz</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    
-                    <Button 
-                      onClick={handleDownload} 
-                      disabled={!videoId || isDownloading}
-                      variant="secondary"
-                      className="h-10 px-3"
-                      title="Simular Download"
-                    >
-                      {isDownloading ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <Download className="w-4 h-4" />
-                      )}
-                    </Button>
-                  </div>
+                  <Select value={videoFilter} onValueChange={setVideoFilter}>
+                    <SelectTrigger id="video-filter" className="h-10">
+                      <Settings2 className="w-4 h-4 mr-2 opacity-50" />
+                      <SelectValue placeholder="Escolha um efeito" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">Normal (Sem efeito)</SelectItem>
+                      <SelectItem value="invert">Inverter Cores</SelectItem>
+                      <SelectItem value="grayscale">Monocromático (P&B)</SelectItem>
+                      <SelectItem value="sepia">Sépia (Retrô)</SelectItem>
+                      <SelectItem value="blur">Desfoque Suave</SelectItem>
+                      <SelectItem value="hue-rotate">Rotação de Matiz</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
-
-              {isDownloading && (
-                <div className="space-y-2 animate-in fade-in slide-in-from-top-2">
-                  <div className="flex justify-between text-xs font-medium text-slate-500">
-                    <span>Processando vídeo...</span>
-                    <span>{Math.round(downloadProgress)}%</span>
-                  </div>
-                  <Progress value={downloadProgress} className="h-2" />
-                </div>
-              )}
 
               {videoId ? (
                 <div className="space-y-4">
