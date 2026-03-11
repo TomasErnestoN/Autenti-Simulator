@@ -7,7 +7,8 @@ import {
   createUserWithEmailAndPassword, 
   signInWithPopup,
   AuthError,
-  GoogleAuthProvider
+  GoogleAuthProvider,
+  sendEmailVerification
 } from "firebase/auth";
 import { useAuth } from "@/firebase";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertCircle, Loader2, Eye, EyeOff } from "lucide-react";
 import { GoogleButton } from "./google-button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useToast } from "@/hooks/use-toast";
 
 const LAST_EMAIL_KEY = "authflow_last_email";
 const LAST_PASSWORD_KEY = "authflow_last_password";
@@ -26,6 +28,7 @@ const DEFAULT_PASSWORD = "123456";
 
 export function AuthForm() {
   const auth = useAuth();
+  const { toast } = useToast();
   const googleProvider = new GoogleAuthProvider();
 
   const [email, setEmail] = useState("");
@@ -65,8 +68,15 @@ export function AuthForm() {
       if (mode === "login") {
         await signInWithEmailAndPassword(auth, email, password);
       } else {
-        await createUserWithEmailAndPassword(auth, email, password);
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        // Envia e-mail de verificação imediatamente após o cadastro
+        await sendEmailVerification(userCredential.user);
+        toast({
+          title: "Conta criada!",
+          description: "Enviamos um link de verificação para o seu e-mail.",
+        });
       }
+      
       // Salva as credenciais se o login/cadastro for bem-sucedido
       localStorage.setItem(LAST_EMAIL_KEY, email);
       localStorage.setItem(LAST_PASSWORD_KEY, password);
@@ -85,7 +95,6 @@ export function AuthForm() {
       // Salva o e-mail do Google se o login for bem-sucedido
       if (result.user.email) {
         localStorage.setItem(LAST_EMAIL_KEY, result.user.email);
-        // Note: Google Auth não retorna a senha para salvar no localStorage
       }
     } catch (err) {
       setError(handleAuthError(err as AuthError));
@@ -112,7 +121,7 @@ export function AuthForm() {
                 <CardDescription className="text-muted-foreground">
                   {mode === "login" 
                     ? "Insira suas credenciais para acessar sua conta" 
-                    : "Preencha os campos abaixo para começar sua jornada"}
+                    : "Após o cadastro, verifique seu e-mail para entrar"}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
