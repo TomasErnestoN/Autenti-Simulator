@@ -3,7 +3,18 @@
 
 import { AuthForm } from "@/components/auth/auth-form";
 import { useAuth, useUser } from "@/firebase";
-import { Loader2, LogOut, Mail, RefreshCw, Play, Youtube, Settings2 } from "lucide-react";
+import { 
+  Loader2, 
+  LogOut, 
+  Mail, 
+  RefreshCw, 
+  Play, 
+  Youtube, 
+  Settings2, 
+  Scissors, 
+  Undo2, 
+  Redo2 
+} from "lucide-react";
 import { signOut, sendEmailVerification } from "firebase/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,9 +29,16 @@ export default function Home() {
   const auth = useAuth();
   const { user, loading } = useUser();
   const { toast } = useToast();
+  
   const [refreshing, setRefreshing] = useState(false);
   const [youtubeUrl, setYoutubeUrl] = useState("");
   const [videoFilter, setVideoFilter] = useState("none");
+  
+  // Estado para o sistema de corte (Crop) e histórico
+  const [cropHistory, setCropHistory] = useState<number[]>([0]);
+  const [historyIndex, setHistoryIndex] = useState(0);
+
+  const currentCrop = cropHistory[historyIndex];
 
   const handleRefresh = async () => {
     if (!user) return;
@@ -47,6 +65,32 @@ export default function Home() {
         title: "Erro ao enviar",
         description: "Não foi possível enviar o e-mail no momento. Tente novamente mais tarde.",
       });
+    }
+  };
+
+  const handleApplyCrop = () => {
+    if (currentCrop >= 40) {
+      toast({
+        title: "Limite atingido",
+        description: "O vídeo já está no corte máximo permitido.",
+      });
+      return;
+    }
+    const newCrop = currentCrop + 10;
+    const newHistory = [...cropHistory.slice(0, historyIndex + 1), newCrop];
+    setCropHistory(newHistory);
+    setHistoryIndex(newHistory.length - 1);
+  };
+
+  const handleUndo = () => {
+    if (historyIndex > 0) {
+      setHistoryIndex(historyIndex - 1);
+    }
+  };
+
+  const handleRedo = () => {
+    if (historyIndex < cropHistory.length - 1) {
+      setHistoryIndex(historyIndex + 1);
     }
   };
 
@@ -145,7 +189,7 @@ export default function Home() {
             <CardHeader className="border-b bg-slate-50/50">
               <CardTitle className="flex items-center gap-2 text-slate-800 text-xl">
                 <Youtube className="w-6 h-6 text-red-600" />
-                Player de Vídeo Profissional
+                Editor de Vídeo Profissional
               </CardTitle>
             </CardHeader>
             <CardContent className="p-6 space-y-6">
@@ -179,24 +223,67 @@ export default function Home() {
                 </div>
               </div>
 
+              {/* Controles de Corte */}
+              <div className="flex flex-wrap items-center gap-2 p-3 bg-slate-50 rounded-lg border border-slate-100">
+                <Button 
+                  variant="secondary" 
+                  size="sm" 
+                  onClick={handleApplyCrop}
+                  className="gap-2"
+                >
+                  <Scissors className="w-4 h-4" />
+                  Cortar Vídeo (10%)
+                </Button>
+                <div className="h-6 w-px bg-slate-200 mx-1 hidden sm:block" />
+                <Button 
+                  variant="outline" 
+                  size="icon" 
+                  onClick={handleUndo}
+                  disabled={historyIndex <= 0}
+                  title="Desfazer"
+                >
+                  <Undo2 className="w-4 h-4" />
+                </Button>
+                <Button 
+                  variant="outline" 
+                  size="icon" 
+                  onClick={handleRedo}
+                  disabled={historyIndex >= cropHistory.length - 1}
+                  title="Avançar"
+                >
+                  <Redo2 className="w-4 h-4" />
+                </Button>
+                <span className="ml-auto text-xs font-medium text-slate-500 px-2 py-1 bg-white rounded border">
+                  Nível de Corte: {currentCrop}%
+                </span>
+              </div>
+
               {videoId ? (
                 <div className="space-y-4">
-                  <div className={cn(
-                    "relative w-full aspect-video rounded-xl overflow-hidden shadow-2xl bg-black transition-all duration-500 ease-in-out",
-                    getFilterClass(videoFilter)
-                  )}>
-                    <iframe
-                      src={`https://www.youtube.com/embed/${videoId}`}
-                      title="YouTube video player"
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                      allowFullScreen
-                      className="absolute inset-0 w-full h-full border-none"
-                    />
+                  <div className="relative w-full aspect-video rounded-xl overflow-hidden shadow-2xl bg-black transition-all duration-500 ease-in-out">
+                    <div 
+                      className={cn(
+                        "absolute inset-0 w-full h-full transition-all duration-500 ease-in-out",
+                        getFilterClass(videoFilter)
+                      )}
+                      style={{
+                        clipPath: `inset(${currentCrop / 2}%)`,
+                        transform: `scale(${1 - currentCrop / 100})`,
+                      }}
+                    >
+                      <iframe
+                        src={`https://www.youtube.com/embed/${videoId}`}
+                        title="YouTube video player"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                        className="absolute inset-0 w-full h-full border-none"
+                      />
+                    </div>
                   </div>
                   <div className="flex justify-center">
                     <p className="text-xs text-muted-foreground flex items-center gap-1">
-                      <Settings2 className="w-3 h-3" />
-                      Efeito aplicado: <strong>{videoFilter === 'none' ? 'Nenhum' : videoFilter}</strong>
+                      <Scissors className="w-3 h-3" />
+                      Visualização aplicada com <strong>{currentCrop}%</strong> de redução.
                     </p>
                   </div>
                 </div>
@@ -205,7 +292,7 @@ export default function Home() {
                   <div className="p-4 bg-white rounded-full shadow-sm mb-4">
                     <Play className="w-8 h-8 opacity-20" />
                   </div>
-                  <p className="text-sm font-medium">Insira um link válido para reproduzir</p>
+                  <p className="text-sm font-medium">Insira um link válido para editar</p>
                 </div>
               )}
             </CardContent>
