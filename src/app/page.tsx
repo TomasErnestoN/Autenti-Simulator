@@ -3,9 +3,12 @@
 
 import { AuthForm } from "@/components/auth/auth-form";
 import { useAuth, useUser } from "@/firebase";
-import { Loader2, LogOut, Mail, RefreshCw } from "lucide-react";
+import { Loader2, LogOut, Mail, RefreshCw, Play, Youtube } from "lucide-react";
 import { signOut, sendEmailVerification } from "firebase/auth";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -14,13 +17,13 @@ export default function Home() {
   const { user, loading } = useUser();
   const { toast } = useToast();
   const [refreshing, setRefreshing] = useState(false);
+  const [youtubeUrl, setYoutubeUrl] = useState("");
 
   const handleRefresh = async () => {
     if (!user) return;
     setRefreshing(true);
     try {
       await user.reload();
-      // O hook useUser deve reagir à mudança, mas forçamos uma pequena espera para a UI
       setTimeout(() => setRefreshing(false), 500);
     } catch (error) {
       setRefreshing(false);
@@ -43,6 +46,14 @@ export default function Home() {
       });
     }
   };
+
+  const getYoutubeId = (url: string) => {
+    const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+    const match = url.match(regExp);
+    return (match && match[2].length === 11) ? match[2] : null;
+  };
+
+  const videoId = getYoutubeId(youtubeUrl);
 
   if (loading) {
     return (
@@ -99,20 +110,68 @@ export default function Home() {
       );
     }
 
-    // Se estiver verificado, mostra a página inicial
+    // Se estiver verificado, mostra a página inicial com o player
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-white">
-        <h1 className="text-3xl font-bold text-black mb-4">Página Inicial</h1>
-        <p className="text-muted-foreground mb-6">Acesso autorizado e verificado.</p>
-        <Button 
-          variant="outline" 
-          size="sm"
-          onClick={() => signOut(auth)}
-          className="text-xs text-muted-foreground border-none hover:bg-neutral-100"
-        >
-          <LogOut className="w-3 h-3 mr-1" />
-          Sair
-        </Button>
+      <div className="min-h-screen flex flex-col items-center justify-start bg-slate-50 p-4 md:p-8">
+        <div className="w-full max-w-4xl space-y-8">
+          <div className="flex items-center justify-between bg-white p-4 rounded-xl shadow-sm border">
+            <div>
+              <h1 className="text-2xl font-bold text-slate-900">Página Inicial</h1>
+              <p className="text-sm text-slate-500">Bem-vindo, {user.email}</p>
+            </div>
+            <Button 
+              variant="ghost" 
+              size="sm"
+              onClick={() => signOut(auth)}
+              className="text-slate-500 hover:text-red-600 transition-colors"
+            >
+              <LogOut className="w-4 h-4 mr-2" />
+              Sair
+            </Button>
+          </div>
+
+          <Card className="border-none shadow-lg overflow-hidden bg-white">
+            <CardHeader className="border-b bg-slate-50/50">
+              <CardTitle className="flex items-center gap-2 text-slate-800">
+                <Youtube className="w-6 h-6 text-red-600" />
+                Player de Vídeo
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-6 space-y-6">
+              <div className="space-y-2">
+                <Label htmlFor="youtube-url">Cole o link do YouTube aqui</Label>
+                <div className="flex gap-2">
+                  <Input 
+                    id="youtube-url"
+                    placeholder="https://www.youtube.com/watch?v=..."
+                    value={youtubeUrl}
+                    onChange={(e) => setYoutubeUrl(e.target.value)}
+                    className="flex-1"
+                  />
+                </div>
+              </div>
+
+              {videoId ? (
+                <div className="relative w-full aspect-video rounded-xl overflow-hidden shadow-2xl bg-black animate-in fade-in zoom-in-95 duration-500">
+                  <iframe
+                    src={`https://www.youtube.com/embed/${videoId}`}
+                    title="YouTube video player"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                    className="absolute inset-0 w-full h-full border-none"
+                  />
+                </div>
+              ) : (
+                <div className="aspect-video bg-slate-100 rounded-xl flex flex-col items-center justify-center border-2 border-dashed border-slate-200 text-slate-400">
+                  <div className="p-4 bg-white rounded-full shadow-sm mb-4">
+                    <Play className="w-8 h-8 opacity-20" />
+                  </div>
+                  <p className="text-sm font-medium">Insira um link válido para reproduzir</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
       </div>
     );
   }
