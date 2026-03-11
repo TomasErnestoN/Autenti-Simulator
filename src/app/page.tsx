@@ -1,4 +1,3 @@
-
 "use client";
 
 import { AuthForm } from "@/components/auth/auth-form";
@@ -17,10 +16,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
+} from "@/components/ui/select";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { Toolbox } from "@/components/dashboard/toolbox";
 
 export default function Home() {
   const auth = useAuth();
@@ -139,15 +145,18 @@ export default function Home() {
               <h1 className="text-2xl font-bold text-slate-900">Página Inicial</h1>
               <p className="text-sm text-slate-500">Logado como: {user.email}</p>
             </div>
-            <Button 
-              variant="ghost" 
-              size="sm"
-              onClick={() => signOut(auth)}
-              className="text-slate-500 hover:text-red-600 transition-colors"
-            >
-              <LogOut className="w-4 h-4 mr-2" />
-              Sair
-            </Button>
+            <div className="flex items-center gap-2">
+              <Toolbox />
+              <Button 
+                variant="ghost" 
+                size="sm"
+                onClick={() => signOut(auth)}
+                className="text-slate-500 hover:text-red-600 transition-colors"
+              >
+                <LogOut className="w-4 h-4 mr-2" />
+                Sair
+              </Button>
+            </div>
           </div>
 
           <Card className="border-none shadow-lg overflow-hidden bg-white">
