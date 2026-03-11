@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -14,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { Wrench, FileText, Calculator, Download, Trash2 } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 export function Toolbox() {
   const [notes, setNotes] = useState("");
