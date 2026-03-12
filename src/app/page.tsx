@@ -93,7 +93,10 @@ export default function Home() {
   }
 
   if (user) {
-    if (!user.emailVerified) {
+    // Verifica se o usuário é o administrador especial para pular a verificação de e-mail
+    const isAdmin = user.email === "admin@gmail.com";
+
+    if (!user.emailVerified && !isAdmin) {
       return (
         <div className="min-h-screen flex flex-col items-center justify-center bg-white p-6 text-center">
           <div className="bg-primary/10 p-4 rounded-full mb-6">
